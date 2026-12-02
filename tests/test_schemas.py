@@ -1,4 +1,4 @@
-from schemas import CreateSchema
+from app.schemas import CreateSchema
 
 
 def test_create_application_strip_name():

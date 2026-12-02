@@ -1,6 +1,7 @@
-import json, time, pika, config
-from database import SessionLocal
-from notification_service import save_notification
+import json, time, pika
+from app import config
+from app.database import SessionLocal
+from app.services.notification_service import save_notification
 
 MAX_TRIES = 3
 

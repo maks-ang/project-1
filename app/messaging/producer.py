@@ -1,4 +1,5 @@
-import pika, json, config, uuid
+import pika, json, uuid
+from app import config
 
 
 def publish_notification(application_id: int, text: str) -> None:

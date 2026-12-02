@@ -1,6 +1,6 @@
 import logging
 
-from routers.auth import password_hasher
+from app.routers.auth import password_hasher
 
 
 def test_wrong_password(client, demo_user):

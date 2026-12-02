@@ -1,10 +1,10 @@
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
-from database import get_db
+from app.database import get_db
 import jwt
-from routers.auth import TOKEN_KEY
-from model import User
+from app.routers.auth import TOKEN_KEY
+from app.model import User
 
 bearer = HTTPBearer()
 

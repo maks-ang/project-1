@@ -1,14 +1,14 @@
 import os
-from cache import redis_client
+from app.cache import redis_client
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from database import get_db
-from main import app
-from model import Application, User
+from app.database import get_db
+from app.main import app
+from app.model import Application, User
 
 
 @pytest.fixture(scope="session")
@@ -131,6 +131,6 @@ def cache_delete():
 @pytest.fixture(autouse=True)
 def stop_rabbitmq(monkeypatch):
     empty = []
-    monkeypatch.setattr("routers.applications.publish_notification",
+    monkeypatch.setattr("app.routers.applications.publish_notification",
                         lambda application_id, text: empty.append((application_id, text)))
     return empty

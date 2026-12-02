@@ -6,12 +6,12 @@ import json
 import redis
 import logging
 
-from cache import redis_client, application_key
-from dependencies import get_current_user
-from database import get_db
-from model import Application, User
-from publisher import publish_notification
-from schemas import CreateSchema, ReadSchema, StatusUpdateSchema
+from app.cache import redis_client, application_key
+from app.dependencies import get_current_user
+from app.database import get_db
+from app.model import Application, User
+from app.messaging.producer import publish_notification
+from app.schemas import CreateSchema, ReadSchema, StatusUpdateSchema
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 

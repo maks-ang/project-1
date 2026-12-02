@@ -1,6 +1,6 @@
 from sqlalchemy import select
-from model import Notification
-from notification_service import save_notification
+from app.model import Notification
+from app.services.notification_service import save_notification
 
 
 def test_send_message(client, auth_headers, application_payload, stop_rabbitmq):

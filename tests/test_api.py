@@ -1,7 +1,7 @@
 import pytest
-from model import Application
+from app.model import Application
 from unittest.mock import patch
-from cache import redis_client, application_key
+from app.cache import redis_client, application_key
 import redis
 
 

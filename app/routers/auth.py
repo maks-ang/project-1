@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from datetime import datetime, timezone, timedelta
 import logging
-from config import settings
-from database import get_db
-from model import User
-from schemas import RegistrationSchema, LoginSchema, UserResponseSchema, TokenResponseSchema
+from app.config import settings
+from app.database import get_db
+from app.model import User
+from app.schemas import RegistrationSchema, LoginSchema, UserResponseSchema, TokenResponseSchema
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

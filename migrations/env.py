@@ -5,8 +5,8 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from database import Base
-from model import Application, User
+from app.database import Base
+from app.model import Application, User
 
 import os
 from dotenv import load_dotenv

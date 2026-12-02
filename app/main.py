@@ -3,8 +3,8 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
-from routers.applications import router
-from routers import auth
+from app.routers.applications import router
+from app.routers import auth
 
 app = FastAPI()
 

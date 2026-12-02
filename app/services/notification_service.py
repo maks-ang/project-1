@@ -1,4 +1,4 @@
-from model import Notification
+from app.model import Notification
 from sqlalchemy.dialects.postgresql import insert
 
 
