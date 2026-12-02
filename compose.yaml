@@ -1,0 +1,72 @@
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: project1
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "postgres", "-d", "project1" ]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 5s
+    ports:
+      - "5434:5432"
+    volumes:
+      - db:/var/lib/postgresql
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@database:5432/project1
+    depends_on:
+      database:
+        condition: service_healthy
+    command: [ "/app/.venv/bin/alembic", "upgrade", "head" ]
+  application:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@database:5432/project1
+      TOKEN_KEY: ${TOKEN_KEY}
+      REDIS_URL: redis://cache:6379/0
+      RABBITMQ_HOST: broker
+    ports:
+      - "8080:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cache:
+        condition: service_healthy
+  cache:
+    image: redis:8
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "6380:6379"
+  broker:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  worker:
+    build: .
+    command: [ "/app/.venv/bin/python", "-m", "app.messaging.consumer" ]
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@database:5432/project1
+      TOKEN_KEY: ${TOKEN_KEY}
+      RABBITMQ_HOST: broker
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: 1
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      broker:
+        condition: service_started
+    restart: on-failure
+
+
+volumes:
+  db:
