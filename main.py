@@ -4,12 +4,14 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 from routers.applications import router
+from routers import auth
 
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 app.include_router(router)
+app.include_router(auth.router)
 
 templates = Jinja2Templates(directory="templates")
 

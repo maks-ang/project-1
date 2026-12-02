@@ -1,14 +1,14 @@
 import os
-
+from cache import redis_client
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from database import get_db
 from main import app
-from model import Application
+from model import Application, User
 
 
 @pytest.fixture(scope="session")
@@ -60,27 +60,42 @@ def client(db_session):
 
 
 @pytest.fixture
+def auth_headers(client):
+    client.post("/auth/register", json={"email": "test@gmail.com", "password": "secret123"})
+    login = client.post("/auth/login", json={"email": "test@gmail.com", "password": "secret123"})
+    return {
+        "Authorization": f"Bearer {login.json()['access_token']}",
+    }
+
+
+@pytest.fixture
+def other_headers(client):
+    client.post("/auth/register", json={"email": "example@mail.com", "password": "example-pass-1"})
+    login = client.post("/auth/login", json={"email": "example@mail.com", "password": "example-pass-1"})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+@pytest.fixture
 def application_payload():
     return {"customer_name": "Max", "phone": "123", "email": "blabla@gmail.com",
             "order_details": "test text for testing"}
 
 
 @pytest.fixture
-def create_application(client, application_payload):
-    response = client.post("/applications", json=application_payload)
+def create_application(client, application_payload, auth_headers):
+    response = client.post("/applications", json=application_payload, headers=auth_headers)
 
     assert response.status_code == 201
     return response.json()
 
 
 @pytest.fixture
-def application_status(db_session):
+def application_status(db_session, application_payload, auth_headers, client):
     def create_application(**overrides):
-        payload = {"customer_name": "Max", "phone": "123", "email": "blabla@gmail.com",
-                   "order_details": "test text for testing"}
-        payload.update(overrides)
-        application = Application(**payload)
-        db_session.add(application)
+        response = client.post("/applications", json=application_payload, headers=auth_headers)
+        application_id = response.json()["id"]
+        application = db_session.get(Application, application_id)
+        application.status = overrides.get("status", "new")
         db_session.flush()
         return application
 
@@ -88,7 +103,34 @@ def application_status(db_session):
 
 
 @pytest.fixture
-def three_apps(client, application_payload):
-    return [client.post("/applications", json=application_payload | {"customer_name": name}).json()
-            for name in ("Max", "Mosk", "user")]
+def three_apps(client, application_payload, auth_headers):
+    return [
+        client.post("/applications", json=application_payload | {"customer_name": name}, headers=auth_headers).json()
+        for name in ("Max", "Mosk", "user")]
 
+
+@pytest.fixture
+def demo_user(client):
+    response = client.post("/auth/register", json={"email": "test@mail.ru", "password": "secret123"})
+    assert response.status_code == 201
+    return response
+
+
+@pytest.fixture
+def get_user(db_session):
+    return db_session.scalar(select(User).where(User.email == "test@mail.ru"))
+
+
+@pytest.fixture(autouse=True)
+def cache_delete():
+    redis_client.flushdb()
+    yield
+    redis_client.flushdb()
+
+
+@pytest.fixture(autouse=True)
+def stop_rabbitmq(monkeypatch):
+    empty = []
+    monkeypatch.setattr("routers.applications.publish_notification",
+                        lambda application_id, text: empty.append((application_id, text)))
+    return empty

@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 
 from database import Base
-from model import Application
+from model import Application, User
 
 import os
 from dotenv import load_dotenv
