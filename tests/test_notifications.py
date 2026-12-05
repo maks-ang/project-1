@@ -1,15 +1,17 @@
 from sqlalchemy import select
-from app.model import Notification
+from app.model import Notification, Outbox
 from app.services.notification_service import save_notification
 
 
-def test_send_message(client, auth_headers, application_payload, stop_rabbitmq):
+def test_outbox_check(client, auth_headers, application_payload, db_session):
     response = client.post("/applications", json=application_payload, headers=auth_headers)
-
     assert response.status_code == 201
-    assert len(stop_rabbitmq) == 1
-    assert stop_rabbitmq[0][0] == response.json()["id"]
-    assert stop_rabbitmq[0][1] == f"Заявка {response.json()["id"]} создана"
+
+    row = db_session.scalar(select(Outbox))
+    assert row is not None
+    assert row.payload == f"Заявка {response.json()["id"]} создана"
+    assert row.sent_at is None
+    assert len(row.message_id) == 36
 
 
 def test_duplicate_notification(db_session, create_application):

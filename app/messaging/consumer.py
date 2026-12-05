@@ -1,4 +1,4 @@
-import json, time, pika
+import json, pika
 from app import config
 from app.database import SessionLocal
 from app.services.notification_service import save_notification
@@ -27,7 +27,6 @@ def work(ch, method, properties, body):
                 print("дубликат")
             else:
                 print("сообщение обработано:", data["text"])
-        time.sleep(10)
     except TemporaryError:
         if tries + 1 < MAX_TRIES:
             ch.basic_publish(exchange="", routing_key="applications", body=body,

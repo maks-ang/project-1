@@ -2,14 +2,12 @@ from typing import Literal, Annotated
 from fastapi import Depends, APIRouter, HTTPException, Path, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-import json
-import redis
-import logging
+import json, redis, logging, uuid
 
 from app.cache import redis_client, application_key
 from app.dependencies import get_current_user
 from app.database import get_db
-from app.model import Application, User
+from app.model import Application, User, Outbox
 from app.messaging.producer import publish_notification
 from app.schemas import CreateSchema, ReadSchema, StatusUpdateSchema
 
@@ -23,14 +21,11 @@ def post_application(data: CreateSchema, db: Session = Depends(get_db), current_
     application = Application(customer_name=data.customer_name, phone=data.phone, email=data.email,
                               order_details=data.order_details, user_id=current_user.id)
     db.add(application)
+    db.flush()
+    db.add(Outbox(payload=f"Заявка {application.id} создана", message_id=str(uuid.uuid4())))
     db.commit()
     db.refresh(application)
-    try:
-        publish_notification(application_id=application.id, text=f"Заявка {application.id} создана")
-    except Exception:
-        logger.exception("не удалось отправить заявку")
     return application
-
 
 @router.get("/{application_id}", response_model=ReadSchema)
 def get_application(application_id: int = Path(gt=0), db: Session = Depends(get_db),

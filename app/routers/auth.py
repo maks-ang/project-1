@@ -15,6 +15,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
 password_hasher = PasswordHash.recommended()
+fake_hash = password_hasher.hash("random")
 
 TOKEN_KEY = settings.token_key
 
@@ -41,7 +42,9 @@ def post_registration(data: RegistrationSchema, db: Session = Depends(get_db)):
 @router.post("/login", status_code=200, response_model=TokenResponseSchema)
 def post_login(data: LoginSchema, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email))
-    if user is None or not password_hasher.verify(data.password, user.password_hash):
+    hashed = user.password_hash if user is not None else fake_hash
+    password_check = password_hasher.verify(data.password, hashed)
+    if user is None or not password_check:
         logger.warning("неудачная попытка входа")
         raise HTTPException(status_code=401, detail='неверный email или пароль')
     token = generate_token(user.id)

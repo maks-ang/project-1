@@ -15,7 +15,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer)
         data = jwt.decode(credentials.credentials, TOKEN_KEY, algorithms=['HS256'])
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail='токен недействителен', headers={'WWW-Authenticate': 'Bearer'})
-    owner = db.get(User, int(data['sub']))
-    if owner is None:
+    user = db.get(User, int(data['sub']))
+    if user is None:
         raise HTTPException(status_code=401, detail='токен недействителен', headers={'WWW-Authenticate': 'Bearer'})
-    return owner
+    return user

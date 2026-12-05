@@ -180,7 +180,7 @@ def test_get_application_cache_hit(client, db_session, create_application, auth_
     assert count == 1
 
 
-def test_patch_application_cache(client, db_session, create_application, auth_headers):
+def test_patch_invalidates_cache(client, db_session, create_application, auth_headers):
     application_id = create_application["id"]
     client.get(f"/applications/{application_id}", headers=auth_headers)
     client.patch(f"/applications/{application_id}/status", json={"status": "processing"}, headers=auth_headers)
@@ -218,7 +218,7 @@ def test_get_redis_error(client, db_session, create_application, auth_headers):
     assert response.json()["customer_name"] == create_application["customer_name"]
 
 
-def test_ser_redis_error(client, db_session, create_application, auth_headers):
+def test_set_redis_error(client, db_session, create_application, auth_headers):
     application_id = create_application["id"]
 
     with patch.object(redis_client, "set", side_effect=redis.ConnectionError):
