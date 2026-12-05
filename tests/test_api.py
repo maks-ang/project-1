@@ -233,8 +233,16 @@ def test_patch_redis_error(client, db_session, create_application, auth_headers)
     application_id = create_application["id"]
 
     with patch.object(redis_client, "delete", side_effect=redis.ConnectionError):
-        response = client.patch(f"/applications/{application_id}/status", json={"status": "processing"}, headers=auth_headers)
+        response = client.patch(f"/applications/{application_id}/status", json={"status": "processing"},
+                                headers=auth_headers)
 
     assert response.status_code == 200
     assert response.json()["status"] == "processing"
     assert db_session.get(Application, application_id).status == "processing"
+
+
+def test_db_error(client, auth_headers, stop_db):
+    response = client.get("/applications", headers=auth_headers)
+
+    assert response.status_code == 503
+    assert "password=secret123" not in response.text

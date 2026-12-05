@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 
 from app.database import get_db
 from app.main import app
@@ -134,3 +135,13 @@ def stop_rabbitmq(monkeypatch):
     monkeypatch.setattr("app.routers.applications.publish_notification",
                         lambda application_id, text: empty.append((application_id, text)))
     return empty
+
+
+@pytest.fixture
+def stop_db(client):
+    def error():
+        raise OperationalError("SELECT 1", {}, Exception("password=secret123"))
+
+    client.app.dependency_overrides[get_db] = error
+    yield
+    client.app.dependency_overrides.pop(get_db, None)

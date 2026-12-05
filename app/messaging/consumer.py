@@ -6,7 +6,7 @@ from app.services.notification_service import save_notification
 MAX_TRIES = 3
 
 
-class TemporaryEror(Exception):
+class TemporaryError(Exception):
     pass
 
 
@@ -18,7 +18,7 @@ def work(ch, method, properties, body):
     try:
         data = json.loads(body)
         if data["text"] == "temp":
-            raise TemporaryEror()
+            raise TemporaryError()
         with SessionLocal() as session:
             notification_id = save_notification(session=session, application_id=data["application_id"],
                                                 text=data["text"], message_id=message_id, )
@@ -28,7 +28,7 @@ def work(ch, method, properties, body):
             else:
                 print("сообщение обработано:", data["text"])
         time.sleep(10)
-    except TemporaryEror:
+    except TemporaryError:
         if tries + 1 < MAX_TRIES:
             ch.basic_publish(exchange="", routing_key="applications", body=body,
                              properties=pika.BasicProperties(delivery_mode=pika.DeliveryMode.Persistent,
