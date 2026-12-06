@@ -66,6 +66,21 @@ services:
       broker:
         condition: service_started
     restart: on-failure
+  relay:
+    build: .
+    command: [ "/app/.venv/bin/python", "-m", "app.messaging.relay" ]
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@database:5432/project1
+      TOKEN_KEY: ${TOKEN_KEY}
+      RABBITMQ_HOST: broker
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: 1
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      broker:
+        condition: service_started
+    restart: on-failure
 
 
 volumes:

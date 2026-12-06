@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from app.model import Notification, Outbox
 from app.services.notification_service import save_notification
+import json
 
 
 def test_outbox_check(client, auth_headers, application_payload, db_session):
@@ -9,7 +10,8 @@ def test_outbox_check(client, auth_headers, application_payload, db_session):
 
     row = db_session.scalar(select(Outbox))
     assert row is not None
-    assert row.payload == f"Заявка {response.json()["id"]} создана"
+    assert json.loads(row.payload) == {"application_id": response.json()["id"],
+                                       "text": f"Заявка {response.json()["id"]} создана"}
     assert row.sent_at is None
     assert len(row.message_id) == 36
 

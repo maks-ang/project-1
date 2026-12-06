@@ -129,14 +129,6 @@ def cache_delete():
     redis_client.flushdb()
 
 
-@pytest.fixture(autouse=True)
-def stop_rabbitmq(monkeypatch):
-    empty = []
-    monkeypatch.setattr("app.routers.applications.publish_notification",
-                        lambda application_id, text: empty.append((application_id, text)))
-    return empty
-
-
 @pytest.fixture
 def stop_db(client):
     def error():
